@@ -26,6 +26,14 @@ Instruments: drums, bass guitar, chords, lead, electric guitar, acoustic guitar.
 
 **Score mode** plays back the current instrument's part as notes for you to hit.
 
+## Play along
+
+Pick a tune from the **Landscape** menu, or from the list on your left in VR. Each has its own scenery and backing band, and the melodic pads follow its key.
+
+Ode to Joy, Canon in D, Mountain King, The Entertainer, When the Saints, Greensleeves, Amazing Grace, Drunken Sailor, Auld Lang Syne, Jingle Bells.
+
+The tunes are traditional or by long-dead composers. The arrangements are written as notes in `index.html` and synthesized in the browser; no recordings are used.
+
 ## Status
 
 Prototype. VR mode has been tested in a WebXR emulator, not yet on a headset.
