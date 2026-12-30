@@ -30,7 +30,7 @@ Instruments: drums, bass guitar, chords, lead, electric guitar, acoustic guitar.
 
 - **Passthrough:** on headsets that support it, you start out seeing your room. The **Passthrough** button switches to the full landscape.
 - **Music bar:** shows all six instrument tracks. Point at a row and pull the trigger to pick that instrument.
-- **★ SCORE MODE:** the large button to the right of the pads.
+- **Layout:** tempo and instruments on the left, play modes (Play, Stop, Record, Score mode) in front, landscapes on the right.
 
 ## Play along
 
