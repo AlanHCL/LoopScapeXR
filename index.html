@@ -39,7 +39,7 @@ canvas{width:100%;height:190px;background:#1a1926;border-radius:10px;display:blo
 </div>
 <div class="row">
   <label>Landscape <select id="song"></select></label>
-  <button id="music" class="on">Backing music</button>
+  <label>Music <select id="music"><option value="backing">Backing band</option><option value="tracks">Saved tracks</option><option value="off">Off</option></select></label>
 </div>
 <div class="row" id="tabs"></div>
 <div class="row">
@@ -147,7 +147,7 @@ for(const x of SONGS){
   x.beats=b;
   if(x.twice){x.backing.push(...x.backing.map(n=>({...n,beat:n.beat+b})));x.beats=b*2}
 }
-let song=0,slots={},music; // song 0 is free play
+let song=0,slots={},music,mode='backing'; // song 0 is free play
 
 // Which note a pad plays. With a piece loaded, the pads follow its key.
 function padNote(i,pad){
@@ -163,16 +163,42 @@ function padName(i,pad){
   const n=padNote(i,pad);
   return NAMES[(n.root+n.semi)%12]+((i===2||i===5)&&n.third===3?'m':'');
 }
+// plays a note of a tune: for the backing band, a saved track or score mode
+function part(i,n,t,tone){
+  fx.push({i,pad:n.pad??0,t});
+  if(!i)return drum(n.pad,t);
+  const len=Math.max(.25,Math.round(n.len*spb()*11)/10);
+  if(n.chord&&i===4)[0,7,12].forEach(x=>voice(4,n.midi+x,4,tone,t,len)); // power chord
+  else voice(i,n.midi,n.third||4,tone,t,len,!n.chord);
+}
 // the backing band: the same instruments you play, into their own quieter channel
-function backing(n,t){
-  out=music;
-  if(!n.i){drum(n.pad,t);fx.push({i:0,pad:n.pad,t})}
-  else{
-    const len=Math.max(.25,Math.round(n.len*spb()*11)/10);
-    if(n.chord&&n.i===4)[0,7,12].forEach(x=>voice(4,n.midi+x,4,80,t,len)); // power chord
-    else voice(n.i,n.midi,n.third||4,80,t,len);
-  }
-  out=master;
+function backing(n,t){out=music;part(n.i,n,t,80);if(n.i)fx.pop();out=master}
+// The tune as ready-made tracks. Each pitch gets a pad; where one instrument has both
+// melody and chords, chords take the left four pads and melody the right four.
+function presets(id){
+  return INST.map((_,i)=>{
+    const all=SONGS[id-1].backing.filter(n=>n.i===i);
+    const mixed=all.some(n=>n.chord)&&all.some(n=>!n.chord);
+    const pitches=chord=>[...new Set(all.filter(n=>!!n.chord===chord).map(n=>n.midi))].sort((a,b)=>a-b);
+    const sets={true:pitches(true),false:pitches(false)};
+    return all.map(n=>{
+      let pad=n.pad;
+      if(i){
+        const set=sets[!!n.chord],width=mixed?4:8,k=set.indexOf(n.midi);
+        pad=(mixed&&!n.chord?4:0)+(set.length<=width?k:Math.round(k*(width-1)/(set.length-1)));
+      }
+      return{beat:n.beat,len:n.len,pad,oct:0,midi:n.midi,third:n.third,chord:n.chord,preset:true};
+    });
+  });
+}
+function applyPresets(){
+  const p=song&&mode==='tracks'?presets(song):null;
+  tracks.forEach((tr,i)=>{tr.notes=tr.notes.filter(n=>!n.preset);if(p)tr.notes.push(...p[i])});
+}
+function setMode(m){
+  const was=playing;stop();mode=m;applyPresets();ui();save();
+  if(was)start(true);
+  say({backing:'Backing band: the tune plays behind you.',tracks:'Saved tracks: the tune is in your tracks, ready for score mode.',off:'Tune off: only your own tracks play.'}[m]);
 }
 function loadSong(id){
   stop();strings.clear();
@@ -182,7 +208,7 @@ function loadSong(id){
   tracks=INST.map((_,i)=>s?.tracks[i]?{...s.tracks[i],notes:s.tracks[i].notes.map(n=>({...n}))}:blank());
   bpm=s?.bpm||(id?SONGS[id-1].bpm:100);bars=s?.bars||2;history=[];
   $('click').classList.toggle('on',!id);
-  save();ui();
+  applyPresets();save();ui();
   if(id){start(true);say(`${SONGS[id-1].name}. Play along, or press Record to add a layer.`)}else say('Free play');
 }
 const blank=()=>({notes:[],mute:false,oct:0,tone:80});
@@ -240,7 +266,7 @@ function drum(pad,t){
      ()=>[0,.012,.025].forEach(d=>hiss(t+d,900,.45,.09)),()=>osc(t,'sine',140,.8,.3,80),
      ()=>osc(t,'sine',230,.7,.25,140),()=>osc(t,'square',800,.25,.04)][pad]();
 }
-function voice(i,midi,third,tone,t,hold){
+function voice(i,midi,third,tone,t,hold,single){
   const len=hold||[0,.8,.7,.3,1.2,1.8][i];
   const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=200*Math.pow(40,tone/100);
   f.connect(env(t,[0,.9,.16,.25,.22,.3][i],len));
@@ -250,6 +276,7 @@ function voice(i,midi,third,tone,t,hold){
     pluck(midi,t,len,.2,amp);return;
   }
   if(i===5){ // strum: the strings start a few milliseconds apart
+    if(single){pluck(midi,t,len,.3,f);return}
     [0,7,12,12+third,19].forEach((s,k)=>pluck(midi+s,t+k*.018,len,.3,f));return;
   }
   let iv=[0];
@@ -269,14 +296,17 @@ function schedule(){
   const from=done;done=Math.max(done,horizon);
   for(let b=Math.ceil(from);b<horizon;b++)
     if(b<0||$('click').classList.contains('on'))osc(t0+b*spb(),'square',b%meter()===0?1600:1100,b<0?.3:.1,.03);
-  if(song&&$('music').classList.contains('on'))for(const n of SONGS[song-1].backing)
+  if(song&&mode==='backing')for(const n of SONGS[song-1].backing)
     for(let a=n.beat+L()*Math.ceil((from-n.beat)/L());a<horizon;a+=L())if(a>=0)backing(n,t0+a*spb());
   tracks.forEach((tr,i)=>{
     if(tr.mute||(game&&game.track===i))return;
     for(const n of tr.notes){
       if(n.beat>=L())continue;
       for(let a=n.beat+L()*Math.ceil((from-n.beat)/L());a<horizon;a+=L())
-        if(a>=0&&a>=(n.from||0))sound(i,n.pad,n.oct,tr.tone,t0+a*spb());
+        if(a>=0&&a>=(n.from||0)){
+          if(n.preset){out=music;part(i,n,t0+a*spb(),tr.tone);out=master}
+          else sound(i,n.pad,n.oct,tr.tone,t0+a*spb());
+        }
     }
   });
 }
@@ -299,9 +329,9 @@ function record(){
 function startGame(){
   if(game){stop();say('');return}
   const notes=tracks[cur].notes.filter(n=>n.beat<L());
-  if(!notes.length){say('Record some notes on this instrument first.');return}
+  if(!notes.length){say(song&&mode==='tracks'?'This tune has no part for this instrument. Pick another.':'Record some notes on this instrument first.');return}
   const track=cur;start(true);
-  const targets=[];for(let k=0;k<reps();k++)for(const n of notes)targets.push({a:k*L()+n.beat,pad:n.pad,oct:n.oct,state:0});
+  const targets=[];for(let k=0;k<reps();k++)for(const n of notes)targets.push({a:k*L()+n.beat,pad:n.pad,oct:n.oct,note:n,state:0});
   targets.sort((x,y)=>x.a-y.a);
   game={track,targets,score:0,combo:0,best:0,hits:0,stray:0,last:'Get ready'};ui();
 }
@@ -321,7 +351,9 @@ function hit(pad,e){
     let best=null;
     for(const n of game.targets)if(!n.state&&n.pad===pad&&(!best||Math.abs(n.a-b)<Math.abs(best.a-b)))best=n;
     const ms=best?(b-best.a)*spb()*1000:999;
-    sound(cur,pad,best&&Math.abs(ms)<140?best.oct:tr.oct,tr.tone,ctx.currentTime);
+    const good=best&&Math.abs(ms)<140;
+    if(good&&best.note.preset){out=master;part(cur,best.note,ctx.currentTime,tr.tone);fx.pop()}
+    else sound(cur,pad,good?best.oct:tr.oct,tr.tone,ctx.currentTime);
     if(Math.abs(ms)<140){
       best.state=1;game.hits++;game.combo++;game.best=Math.max(game.best,game.combo);
       const perfect=Math.abs(ms)<60;game.score+=(perfect?100:50)+game.combo*2;
@@ -335,7 +367,7 @@ function hit(pad,e){
   if(raw<-.5)return; // still counting in
   const q=+$('snap').value,abs=Math.max(0,q?Math.round(raw/q)*q:raw);
   const beat=((abs%L())+L())%L();
-  if(tr.notes.some(n=>n.pad===pad&&n.oct===tr.oct&&Math.abs(n.beat-beat)<.05))return;
+  if(tr.notes.some(n=>!n.preset&&n.pad===pad&&n.oct===tr.oct&&Math.abs(n.beat-beat)<.05))return;
   const note={beat,pad,oct:tr.oct,from:abs+.01};
   tr.notes.push(note);history.push({i:cur,note});save();
 }
@@ -351,7 +383,7 @@ function ui(){
   $('mute').classList.toggle('on',tracks[cur].mute);
   $('play').textContent=playing?'■ Stop (Space)':'▶ Play (Space)';
   $('rec').classList.toggle('on',recording);$('game').classList.toggle('on',!!game);
-  $('bpm').value=bpm;$('bars').value=bars;$('bars').disabled=!!song;$('song').value=song;
+  $('bpm').value=bpm;$('bars').value=bars;$('bars').disabled=!!song;$('song').value=song;$('music').value=mode;$('music').disabled=!song;
 }
 function octave(d){if(!cur)return;tracks[cur].oct=Math.max(-2,Math.min(2,tracks[cur].oct+d));ui();save()}
 function undo(){const h=history.pop();if(!h)return;tracks[h.i].notes=tracks[h.i].notes.filter(n=>n!==h.note);save()}
@@ -536,8 +568,9 @@ function makeVR(r,scene,cam){
   INST.forEach((inst,i)=>button((i-2.5)*.2,1.21,.19,()=>inst.name,()=>select(i)));
   [[()=>'Record',record,()=>recording],[()=>playing?'Stop':'Play',()=>$('play').onclick()],[()=>'Tap tempo '+bpm,tapTempo],
    [()=>'Undo',undo],[()=>'Mute',()=>$('mute').onclick(),()=>tracks[cur].mute],[()=>'Score mode',startGame,()=>!!game],
+   [()=>'Music: '+{backing:'band',tracks:'tracks',off:'off'}[mode],()=>setMode({backing:'tracks',tracks:'off',off:'backing'}[mode]),()=>!!song&&mode==='tracks'],
    [()=>'Exit VR',()=>r.xr.getSession().end()]].forEach(([text,press,on],k)=>{
-    button((k-3)*.17,1.09,.16,text,press);buttons[buttons.length-1].on=on;
+    button((k-3.5)*.16,1.09,.15,text,press);buttons[buttons.length-1].on=on;
   });
   ['Free play',...SONGS.map(x=>x.name)].forEach((name,k)=>{
     const b=button(0,0,.44,()=>name,()=>loadSong(k));
@@ -652,14 +685,14 @@ function draw(){
 }
 
 function save(){try{localStorage.setItem('looplab',JSON.stringify(snap()))}catch{}}
-function snap(){return{bpm,bars,cur,song,slots,tracks:tracks.map(t=>({...t,notes:t.notes.map(({beat,pad,oct})=>({beat,pad,oct}))}))}}
+function snap(){return{bpm,bars,cur,song,mode,slots,tracks:tracks.map(t=>({...t,notes:t.notes.filter(n=>!n.preset).map(({beat,pad,oct})=>({beat,pad,oct}))}))}}
 function boot(s){
   if(!s||!s.tracks){try{s=JSON.parse(localStorage.getItem('looplab'))}catch{}}
-  if(s&&s.tracks){({bpm,bars,tracks}=s);song=s.song||0;slots=s.slots||{};$('click').classList.toggle('on',!song);cur=s.cur||0;while(tracks.length<INST.length)tracks.push(blank())}
+  if(s&&s.tracks){({bpm,bars,tracks}=s);song=s.song||0;slots=s.slots||{};mode=s.mode||'backing';$('click').classList.toggle('on',!song);cur=s.cur||0;while(tracks.length<INST.length)tracks.push(blank())}
   INST.forEach((_,i)=>{const b=document.createElement('button');b.onclick=()=>select(i);$('tabs').append(b)});
   KEYS.forEach((_,p)=>{const b=document.createElement('button');b.className='pad';b.onpointerdown=e=>hit(p,e);$('pads').append(b)});
   $('song').append(new Option('Free play',0),...SONGS.map((x,k)=>new Option(`${x.name} (${x.style})`,k+1)));
-  select(cur);draw();
+  applyPresets();select(cur);draw();
   if(window.THREE)makeWorld();
   if(!window.THREE)$('world').textContent='The 3D view could not load. Everything else still works.';
 }
@@ -669,7 +702,7 @@ $('tap').onclick=tapTempo;
 $('bpm').onchange=e=>setBpm(+e.target.value);
 $('bars').onchange=e=>{stop();bars=+e.target.value;save()};
 $('song').onchange=e=>{e.target.blur();loadSong(+e.target.value)};
-$('music').onclick=e=>e.target.classList.toggle('on');
+$('music').onchange=e=>{e.target.blur();setMode(e.target.value)};
 $('click').onclick=e=>e.target.classList.toggle('on');
 $('down').onclick=()=>octave(-1);$('up').onclick=()=>octave(1);
 $('tone').oninput=e=>{tracks[cur].tone=+e.target.value;save()};
