@@ -5,59 +5,121 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Loopscape</title>
 <meta name="claude:search" content="Loopscape is a browser loop station and rhythm game, with a VR headset mode and ten old tunes to play along with, where each layer of your song grows part of a 3D landscape: stones, hills, light pillars and floating orbs. Set a tempo, tap out drums, chords, lead, and bass, electric and acoustic guitar with the keyboard or on-screen pads, and layer them into a loop. Then switch to score mode and play a part back against falling notes.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
+:root{--bg:#0c0b14;--card:#15131f;--line:#2a2739;--field:#1f1c2d;--text:#eeecf8;--muted:#9b97b3;--brand:#8b7cff;--brand2:#38d9c5;--c:#ff5d73}
 *{box-sizing:border-box}
-body{margin:0;background:#12111a;color:#eceaf5;font:14px/1.4 system-ui,sans-serif;padding:16px;max-width:900px;margin-inline:auto;--c:#ff5d73}
-h1{font-size:20px;margin:0 0 10px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-button,select,input[type=number]{font:inherit;color:inherit;background:#242233;border:1px solid #3a3750;border-radius:8px;padding:7px 12px;cursor:pointer}
-button.on{background:var(--c);border-color:var(--c);color:#12111a;font-weight:600}
-input[type=number]{width:72px}
-#world{height:340px;border-radius:10px;overflow:hidden;margin-bottom:10px;background:#0d0c18}
-#world canvas{height:100%;margin:0}
-canvas{width:100%;height:190px;background:#1a1926;border-radius:10px;display:block;margin-bottom:10px}
-#pads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-bottom:10px}
+body{margin:0;background:radial-gradient(1200px 500px at 20% -10%,#221d45 0,transparent 60%),var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:18px}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif;margin:0}
+h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.brand{display:flex;gap:12px;align-items:center}
+.brand svg{width:42px;height:42px;flex:none}
+h1{font-size:24px;line-height:1.1;background:linear-gradient(90deg,#fff,var(--brand) 60%,var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{margin:0;color:var(--muted);font-size:12px}
+.vrbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:780px){.layout{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row+.row{margin-top:8px}
+button,select,input[type=number]{font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer}
+button:hover:not(:disabled),select:hover:not(:disabled){border-color:#514c73}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+button:disabled,select:disabled{opacity:.45;cursor:default}
+button.on{background:var(--c);border-color:var(--c);color:#100f18;font-weight:600}
+label{display:flex;gap:8px;align-items:center;color:var(--muted)}
+input[type=number]{width:80px}
+input[type=range]{accent-color:var(--c);min-width:0;flex:1}
+#bpm{width:100%;font:700 40px "Space Grotesk",Inter,sans-serif;text-align:center;padding:4px}
+.bpm{display:block;text-align:center;font-size:11px;letter-spacing:.14em;margin-bottom:8px}
+.grow{flex:1}
+#tabs{display:flex;flex-direction:column;gap:6px}
+#tabs button{display:flex;align-items:center;gap:10px;text-align:left;width:100%}
+#tabs button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--i);flex:none}
+#tabs button.on::before{background:#100f18}
+.transport button{flex:1 1 110px;padding:12px;font-weight:600}
+#play.on{background:var(--brand2);border-color:var(--brand2)}
+#rec.on{background:#ff5d73;border-color:#ff5d73}
+#game{background:linear-gradient(90deg,#4b3fa8,#2b7f86);border-color:transparent}
+#game.on{background:linear-gradient(90deg,var(--brand),var(--brand2));color:#100f18}
+#world{height:340px;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:#0d0c18}
+#world canvas{height:100%}
+#cv{width:100%;height:190px;background:#1a1926;border-radius:10px;display:block}
+#pads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:10px}
+@media(max-width:520px){#pads{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .pad{height:72px;padding:4px;touch-action:none;user-select:none;border-bottom:4px solid var(--c)}
-.pad.hit{background:var(--c);color:#12111a}
+.pad.hit{background:var(--c);color:#100f18}
 .pad small{display:block;opacity:.6}
-.pad:disabled{visibility:hidden}
-#status{min-height:22px;font-weight:600}
-.hint{opacity:.65;font-size:13px}
+#status{min-height:22px;font-weight:600;margin-top:10px}
+.hint{color:var(--muted);font-size:12px}
+footer{margin-top:14px}
 </style>
 </head>
 <body>
-<h1>Loopscape</h1>
-<div class="row">
-  <button id="play">▶ Play (Space)</button>
-  <button id="rec">● Record (R)</button>
-  <button id="game">★ Score mode</button>
-  <label>BPM <input id="bpm" type="number" min="50" max="200" value="100"></label>
-  <button id="tap">Tap tempo (T)</button>
-  <label>Bars <select id="bars"><option>1</option><option selected>2</option><option>4</option></select></label>
-  <label>Snap <select id="snap"><option value="0">off</option><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25" selected>1/16</option></select></label>
-  <button id="click" class="on">Click</button>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8b7cff"/><stop offset="1" stop-color="#38d9c5"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"/><path d="M7 33c6-12 11-12 17-2s11 8 17-6" fill="none" stroke="#0c0b14" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="14" r="4" fill="#0c0b14"/></svg>
+    <div><h1>Loopscape</h1><p>Build the beat. Grow the world.</p></div>
+  </div>
+  <div class="vrbox"><span id="vrnote" class="hint">Checking for a headset…</span><button id="vr" disabled>Enter VR</button></div>
+</header>
+<div class="layout">
+  <aside class="col">
+    <section class="card" aria-label="Tempo">
+      <h2>Tempo</h2>
+      <input id="bpm" type="number" min="50" max="200" value="100" aria-label="Beats per minute">
+      <label class="bpm">BPM</label>
+      <div class="row"><button id="tap" class="grow">Tap tempo (T)</button><button id="click" class="on">Click</button></div>
+      <div class="row">
+        <label>Bars <select id="bars"><option>1</option><option selected>2</option><option>4</option></select></label>
+        <label>Snap <select id="snap"><option value="0">off</option><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25" selected>1/16</option></select></label>
+      </div>
+    </section>
+    <section class="card" aria-label="Instruments">
+      <h2>Instruments</h2>
+      <div id="tabs"></div>
+    </section>
+    <section class="card" aria-label="Selected instrument">
+      <h2>Selected instrument</h2>
+      <div class="row"><button id="down" title="Octave down (Z)">−</button><span id="oct" class="grow" style="text-align:center">Octave 0</span><button id="up" title="Octave up (X)">+</button></div>
+      <div class="row"><label class="grow">Tone <input id="tone" type="range" min="0" max="100" value="80"></label></div>
+      <div class="row"><button id="mute" class="grow">Mute track</button><button id="undo" class="grow">Undo (U)</button><button id="clear" class="grow">Clear track</button></div>
+    </section>
+  </aside>
+  <main class="col">
+    <section class="card" aria-label="Play modes">
+      <h2>Play modes</h2>
+      <div class="row transport">
+        <button id="play">▶ Play</button>
+        <button id="halt">■ Stop</button>
+        <button id="rec">● Record (R)</button>
+        <button id="game">★ Score mode</button>
+      </div>
+      <div id="status" role="status"></div>
+    </section>
+    <div id="world"></div>
+    <section class="card" aria-label="Song">
+      <div class="row">
+        <label>Landscape <select id="song"></select></label>
+        <label>Music <select id="music"><option value="backing">Backing band</option><option value="tracks">Saved tracks</option><option value="off">Off</option></select></label>
+      </div>
+    </section>
+    <section class="card" aria-label="Loop and pads">
+      <h2>Loop</h2>
+      <canvas id="cv"></canvas>
+      <div id="pads"></div>
+    </section>
+  </main>
 </div>
-<div class="row">
-  <label>Landscape <select id="song"></select></label>
-  <label>Music <select id="music"><option value="backing">Backing band</option><option value="tracks">Saved tracks</option><option value="off">Off</option></select></label>
-</div>
-<div class="row" id="tabs"></div>
-<div class="row">
-  <button id="down">Octave − (Z)</button><span id="oct">Octave 0</span><button id="up">Octave + (X)</button>
-  <label>Tone <input id="tone" type="range" min="0" max="100" value="80"></label>
-  <button id="mute">Mute track</button>
-  <button id="undo">Undo (U)</button>
-  <button id="clear">Clear track</button>
-</div>
-<div id="status" role="status"></div>
-<div id="world"></div>
-<div class="row"><button id="vr" disabled>Enter VR</button><span id="vrnote" class="hint">Checking for a headset…</span></div>
-<canvas id="cv"></canvas>
-<div id="pads"></div>
-<div class="row hint">
-  <span>Keys A S D F G H J K play pads. Keys 1–6 switch instrument, also while looping.</span>
+<footer class="row hint">
+  <span class="grow">Keys A S D F G H J K play pads. 1–6 switch instrument. Space plays and stops.</span>
   <label>Timing offset (ms) <input id="offset" type="number" value="0" step="10"></label>
-  <span>If your taps land late, raise this.</span>
+  <span>Raise it if your taps land late.</span>
+</footer>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -382,7 +444,7 @@ function ui(){
   $('up').disabled=$('down').disabled=$('tone').disabled=!cur;
   $('tone').value=tracks[cur].tone;
   $('mute').classList.toggle('on',tracks[cur].mute);
-  $('play').textContent=playing?'■ Stop (Space)':'▶ Play (Space)';
+  $('play').classList.toggle('on',playing&&!recording&&!game);$('halt').disabled=!playing;
   $('rec').classList.toggle('on',recording);$('game').classList.toggle('on',!!game);
   $('bpm').value=bpm;$('bars').value=bars;$('bars').disabled=!!song;$('song').value=song;$('music').value=mode;$('music').disabled=!song;
 }
@@ -572,7 +634,7 @@ function makeVR(r,scene,cam){
     const b=label(w,.07);b.position.set(x,y,-.78);b.rotation.x=-.5;b.press=press;b.text=text;ui3.add(b);buttons.push(b);return b;
   }
   INST.forEach((inst,i)=>button((i-2.5)*.2,1.21,.19,()=>inst.name,()=>select(i)));
-  [[()=>'Record',record,()=>recording],[()=>playing?'Stop':'Play',()=>$('play').onclick()],[()=>'Tap tempo '+bpm,tapTempo],
+  [[()=>'Record',record,()=>recording],[()=>playing?'Stop':'Play',toggle],[()=>'Tap tempo '+bpm,tapTempo],
    [()=>'Undo',undo],[()=>'Mute',()=>$('mute').onclick(),()=>tracks[cur].mute],
    [()=>'Music: '+{backing:'band',tracks:'tracks',off:'off'}[mode],()=>setMode({backing:'tracks',tracks:'off',off:'backing'}[mode]),()=>!!song&&mode==='tracks'],
    [()=>'Passthrough',()=>seeRoom=!seeRoom,()=>seeRoom],
@@ -717,14 +779,15 @@ function snap(){return{bpm,bars,cur,song,mode,slots,tracks:tracks.map(t=>({...t,
 function boot(s){
   if(!s||!s.tracks){try{s=JSON.parse(localStorage.getItem('looplab'))}catch{}}
   if(s&&s.tracks){({bpm,bars,tracks}=s);song=s.song||0;slots=s.slots||{};mode=s.mode||'backing';$('click').classList.toggle('on',!song);cur=s.cur||0;while(tracks.length<INST.length)tracks.push(blank())}
-  INST.forEach((_,i)=>{const b=document.createElement('button');b.onclick=()=>select(i);$('tabs').append(b)});
+  INST.forEach((inst,i)=>{const b=document.createElement('button');b.style.setProperty('--i',inst.color);b.onclick=()=>select(i);$('tabs').append(b)});
   KEYS.forEach((_,p)=>{const b=document.createElement('button');b.className='pad';b.onpointerdown=e=>hit(p,e);$('pads').append(b)});
   $('song').append(new Option('Free play',0),...SONGS.map((x,k)=>new Option(`${x.name} (${x.style})`,k+1)));
   applyPresets();select(cur);draw();
   if(window.THREE)makeWorld();
   if(!window.THREE)$('world').textContent='The 3D view could not load. Everything else still works.';
 }
-$('play').onclick=()=>{playing?(stop(),say('')):start(false)};
+const halt=()=>{stop();say('')},toggle=()=>playing?halt():start(false);
+$('play').onclick=()=>{if(!playing)start(false)};$('halt').onclick=halt;
 $('rec').onclick=record;$('game').onclick=startGame;
 $('tap').onclick=tapTempo;
 $('bpm').onchange=e=>setBpm(+e.target.value);
@@ -745,7 +808,7 @@ addEventListener('keydown',e=>{
   if(p<0&&!' rtzxu123456'.includes(k))return;
   e.preventDefault();if(e.repeat)return;
   if(p>=0)hit(p,e);
-  else if(k===' ')$('play').onclick();
+  else if(k===' ')toggle();
   else if(k==='r')record();
   else if(k==='t')tapTempo();
   else if(k==='z')octave(-1);
