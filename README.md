@@ -26,6 +26,12 @@ Instruments: drums, bass guitar, chords, lead, electric guitar, acoustic guitar.
 
 **Score mode** plays back the current instrument's part as notes for you to hit.
 
+## In the headset
+
+- **Passthrough:** on headsets that support it, you start out seeing your room. The **Passthrough** button switches to the full landscape.
+- **Music bar:** shows all six instrument tracks. Point at a row and pull the trigger to pick that instrument.
+- **★ SCORE MODE:** the large button to the right of the pads.
+
 ## Play along
 
 Pick a tune from the **Landscape** menu, or from the list on your left in VR. Each has its own scenery and backing band, and the melodic pads follow its key.
@@ -42,4 +48,4 @@ The tunes are traditional or by long-dead composers. The arrangements are writte
 
 ## Status
 
-Prototype. VR mode has been tested in a WebXR emulator, not yet on a headset.
+Prototype. VR mode has run on a headset. Passthrough, the music bar and the score mode button have only been tested in a WebXR emulator so far.
